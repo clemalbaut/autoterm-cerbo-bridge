@@ -1,0 +1,454 @@
+[
+    {
+        "id": "d3e5590587214b29",
+        "type": "tab",
+        "label": "Air 2D",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "6bfcfaef3bfb58ec",
+        "type": "mqtt in",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "topic": "autoterm/#",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "705d59be34485fa9",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 200,
+        "y": 120,
+        "wires": [
+            [
+                "3f16aade480b80e1"
+            ]
+        ]
+    },
+    {
+        "id": "3f16aade480b80e1",
+        "type": "debug",
+        "z": "d3e5590587214b29",
+        "name": "debug 17",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 380,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "db4538ff9eb29d2c",
+        "type": "victron-virtual-switch",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "outputs": 2,
+        "switch_1_type": 6,
+        "switch_1_initial": 0,
+        "switch_1_label": "[\"Off\",\"Chauffage\",\"Ventilation\"]",
+        "switch_1_customname": "Mode",
+        "switch_1_group": "Chauffage",
+        "switch_1_include_measurement": false,
+        "switch_1_rgb_color_wheel": false,
+        "switch_1_cct_wheel": false,
+        "switch_1_rgb_white_dimmer": false,
+        "switch_1_show_ui_input": 1,
+        "switch_1_passthrough_mode": "auto_only",
+        "x": 210,
+        "y": 260,
+        "wires": [
+            [],
+            [
+                "bb3c362d4c853a0b"
+            ]
+        ]
+    },
+    {
+        "id": "bb3c362d4c853a0b",
+        "type": "function",
+        "z": "d3e5590587214b29",
+        "name": "function 16",
+        "func": "// Adapte les clés (0, 1, 2 ou \"Off\", \"Chauffage\", \"Ventilation\") selon ce que sort debug\nconst p = msg.payload;\n\nif (p === 0 || p === \"0\" || p === \"Off\") {\n  msg.payload = \"off\";\n} else if (p === 1 || p === \"1\" || p === \"Chauffage\") {\n  msg.payload = \"heat\";\n} else if (p === 2 || p === \"2\" || p === \"Ventilation\") {\n  msg.payload = \"vent\";\n} else {\n  return null;\n}\nif (msg.payload === \"heat\" || msg.payload === \"vent\") {\n  const durationMs = flow.get(\"timerDurationMs\") || (2 * 3600 * 1000); // 2h par défaut\n  flow.set(\"timerEndTime\", Date.now() + durationMs);\n} else if (msg.payload === \"off\") {\n  flow.set(\"timerEndTime\", 0);\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 260,
+        "wires": [
+            [
+                "60c3541cbb5c6b9b",
+                "5fc0480dba2adb6c"
+            ]
+        ]
+    },
+    {
+        "id": "60c3541cbb5c6b9b",
+        "type": "mqtt out",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "topic": "autoterm/cmd/mode",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "149d8d987bc4ea46",
+        "x": 700,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "835e08e18d87228c",
+        "type": "victron-virtual-indicator",
+        "z": "d3e5590587214b29",
+        "name": "Autoterm Etat",
+        "customname": " ",
+        "group": "Chauffage",
+        "indicator_type": "0",
+        "unit": "",
+        "labels": "Repos, Préchauffage, Allumage, Ventilation, Chauffe, Refroidissement, Autre",
+        "primary_label": "Etat",
+        "range_min": "",
+        "range_max": "",
+        "decimals": "",
+        "show_ui_input": 1,
+        "x": 460,
+        "y": 580,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ad0e51a52d9ad540",
+        "type": "function",
+        "z": "d3e5590587214b29",
+        "name": "function 17",
+        "func": "const map = {\n  \"REPOS\": 0,\n  \"PRECHAUFFAGE\": 1,\n  \"ALLUMAGE\": 2,\n  \"VENTILATION\": 3,\n  \"CHAUFFE\": 4,\n  \"REFROIDISSEMENT\": 5,\n  \"AUTRE\": 6\n};\n\nconst key = String(msg.payload || \"\").trim().toUpperCase();\nmsg.payload = (key in map) ? map[key] : 6;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 290,
+        "y": 580,
+        "wires": [
+            [
+                "835e08e18d87228c"
+            ]
+        ]
+    },
+    {
+        "id": "dc87770f8e62adad",
+        "type": "mqtt in",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "topic": "autoterm/state/mode",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "705d59be34485fa9",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 580,
+        "wires": [
+            [
+                "ad0e51a52d9ad540"
+            ]
+        ]
+    },
+    {
+        "id": "29d9b7b84588f4af",
+        "type": "victron-virtual-switch",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "outputs": 2,
+        "switch_1_type": 7,
+        "switch_1_min": "1",
+        "switch_1_max": "9",
+        "switch_1_initial": 0,
+        "switch_1_label": "[\"Off\",\"Chauffage\",\"Ventilation\"]",
+        "switch_1_unit": "/9",
+        "switch_1_step": 1,
+        "switch_1_customname": "Puissance",
+        "switch_1_group": "Chauffage",
+        "switch_1_include_measurement": false,
+        "switch_1_rgb_color_wheel": false,
+        "switch_1_cct_wheel": false,
+        "switch_1_rgb_white_dimmer": false,
+        "switch_1_show_ui_input": 1,
+        "switch_1_passthrough_mode": "auto_only",
+        "x": 190,
+        "y": 320,
+        "wires": [
+            [],
+            [
+                "2828c3f85072f5ec"
+            ]
+        ]
+    },
+    {
+        "id": "2828c3f85072f5ec",
+        "type": "function",
+        "z": "d3e5590587214b29",
+        "name": "function 18",
+        "func": "let lvl = parseInt(msg.payload, 10);\nif (Number.isNaN(lvl)) {\n  return null;\n}\n\nif (lvl < 1) lvl = 1;\nif (lvl > 9) lvl = 9;\n\nmsg.payload = lvl;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 320,
+        "wires": [
+            [
+                "da3dc4459622b179"
+            ]
+        ]
+    },
+    {
+        "id": "da3dc4459622b179",
+        "type": "mqtt out",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "topic": "autoterm/cmd/power",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "149d8d987bc4ea46",
+        "x": 700,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "b47d71308cd49e35",
+        "type": "function",
+        "z": "d3e5590587214b29",
+        "name": "function 19",
+        "func": "const hours = Number(msg.payload);\nif (Number.isNaN(hours) || hours <= 0) {\n  return null;\n}\n\nconst durationMs = Math.round(hours * 3600 * 1000);\nflow.set(\"timerDurationMs\", durationMs);\n\n// Si un cycle est déjà en cours, on recalcule la fin à partir de maintenant\nif ((flow.get(\"timerEndTime\") || 0) > 0) {\n  flow.set(\"timerEndTime\", Date.now() + durationMs);\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 400,
+        "wires": [
+            [
+                "5fc0480dba2adb6c"
+            ]
+        ]
+    },
+    {
+        "id": "c30fd5095f9e59b4",
+        "type": "victron-virtual-indicator",
+        "z": "d3e5590587214b29",
+        "name": "Temps restant",
+        "customname": " ",
+        "group": "Chauffage",
+        "indicator_type": "1",
+        "unit": "H",
+        "labels": "Repos, Préchauffage, Allumage, Ventilation, Chauffe, Refroidissement, Autre",
+        "primary_label": "Temps restant",
+        "range_min": "",
+        "range_max": "",
+        "decimals": "1",
+        "show_ui_input": 1,
+        "x": 900,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "eb4cf3b3bf13dbd3",
+        "type": "inject",
+        "z": "d3e5590587214b29",
+        "name": "Tick 30s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 480,
+        "y": 480,
+        "wires": [
+            [
+                "5fc0480dba2adb6c"
+            ]
+        ]
+    },
+    {
+        "id": "5fc0480dba2adb6c",
+        "type": "function",
+        "z": "d3e5590587214b29",
+        "name": "function 20",
+        "func": "const endTime = flow.get(\"timerEndTime\") || 0;\nconst now = Date.now();\n\n// Aucun timer actif\nif (!endTime || endTime <= 0) {\n  flow.set(\"timerEndTime\", 0);\n  return [{ payload: 0 }, null];\n}\n\nconst remainingMs = endTime - now;\n\n// Temps écoulé : on coupe et on remet à zéro\nif (remainingMs <= 0) {\n  flow.set(\"timerEndTime\", 0);\n  return [{ payload: 0 }, { payload: \"off\" }];\n}\n\n// Temps restant en heures (1 décimale)\nconst remainingHours = Math.round((remainingMs / 3600000) * 10) / 10;\nreturn [{ payload: remainingHours }, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 400,
+        "wires": [
+            [
+                "c30fd5095f9e59b4"
+            ],
+            [
+                "faecef2f18e7350e"
+            ]
+        ]
+    },
+    {
+        "id": "faecef2f18e7350e",
+        "type": "mqtt out",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "topic": "autoterm/cmd/mode",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "149d8d987bc4ea46",
+        "x": 900,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "7d8b418276a098aa",
+        "type": "victron-virtual-switch",
+        "z": "d3e5590587214b29",
+        "name": "",
+        "outputs": 3,
+        "switch_1_type": 8,
+        "switch_1_min": "0.5",
+        "switch_1_max": "24",
+        "switch_1_initial": 0,
+        "switch_1_label": "",
+        "switch_1_unit": "H",
+        "switch_1_step": 0.5,
+        "switch_1_customname": "Temps de cycle",
+        "switch_1_group": "Chauffage",
+        "switch_1_include_measurement": false,
+        "switch_1_rgb_color_wheel": false,
+        "switch_1_cct_wheel": false,
+        "switch_1_rgb_white_dimmer": false,
+        "switch_1_show_ui_input": 1,
+        "switch_1_passthrough_mode": "auto_only",
+        "x": 170,
+        "y": 400,
+        "wires": [
+            [],
+            [],
+            [
+                "b47d71308cd49e35"
+            ]
+        ]
+    },
+    {
+        "id": "705d59be34485fa9",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "localhost",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "149d8d987bc4ea46",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "localhost",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "e1e4d00c783257ed",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@victronenergy/node-red-contrib-victron": "1.7.29"
+        }
+    }
+]

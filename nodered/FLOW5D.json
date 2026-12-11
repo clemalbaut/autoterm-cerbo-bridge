@@ -1,0 +1,437 @@
+[
+    {
+        "id": "c83a7cfd7733081f",
+        "type": "tab",
+        "label": "Flow 5D",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "e53c54dc94c7199b",
+        "type": "victron-virtual-indicator",
+        "z": "c83a7cfd7733081f",
+        "name": "Flow 5D etat",
+        "customname": " ",
+        "group": "Chauffe eau",
+        "indicator_type": "0",
+        "unit": "",
+        "labels": "Repos, Préchauffage, Allumage, Chauffe, Refroidissement, Autre, Circulation",
+        "primary_label": "Etat",
+        "range_min": "",
+        "range_max": "",
+        "decimals": "",
+        "show_ui_input": 1,
+        "x": 570,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c719c9877b35fc5c",
+        "type": "function",
+        "z": "c83a7cfd7733081f",
+        "name": "function 22",
+        "func": "const map = {\n  \"OFF\": 0,\n  \"PREHEAT_WATER\": 1,\n  \"IGNITION\": 2,\n  \"HEATING\": 3,\n  \"COOLDOWN\": 4,\n  \"OTHER\": 5,\n  \"PUMP_ONLY\": 6\n};\n\nlet rawState = \"\";\n\nif (msg.payload && typeof msg.payload === \"object\") {\n  rawState = msg.payload.state || msg.payload.phase || \"\";\n} else if (typeof msg.payload === \"string\") {\n  // Si jamais le nœud MQTT a sorti une chaîne JSON non parsée\n  try {\n    const parsed = JSON.parse(msg.payload);\n    rawState = parsed.state || parsed.phase || msg.payload;\n  } catch (e) {\n    rawState = msg.payload;\n  }\n}\n\nconst key = String(rawState).trim().toUpperCase();\nmsg.payload = Object.prototype.hasOwnProperty.call(map, key) ? map[key] : 5;\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 220,
+        "wires": [
+            [
+                "e53c54dc94c7199b"
+            ]
+        ]
+    },
+    {
+        "id": "9e78de09c156ecca",
+        "type": "mqtt in",
+        "z": "c83a7cfd7733081f",
+        "name": "",
+        "topic": "flow5d/state/telemetry",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "705d59be34485fa9",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 220,
+        "wires": [
+            [
+                "c719c9877b35fc5c"
+            ]
+        ]
+    },
+    {
+        "id": "27282994f91e339c",
+        "type": "victron-virtual-switch",
+        "z": "c83a7cfd7733081f",
+        "name": "ON/OFF chaudiere",
+        "outputs": 2,
+        "switch_1_type": 1,
+        "switch_1_initial": 0,
+        "switch_1_label": "",
+        "switch_1_customname": " ",
+        "switch_1_group": "Chauffe eau",
+        "switch_1_include_measurement": false,
+        "switch_1_rgb_color_wheel": false,
+        "switch_1_cct_wheel": false,
+        "switch_1_rgb_white_dimmer": false,
+        "switch_1_show_ui_input": 1,
+        "switch_1_passthrough_mode": "auto_only",
+        "x": 150,
+        "y": 300,
+        "wires": [
+            [],
+            [
+                "f3f14ea99f5d464c"
+            ]
+        ]
+    },
+    {
+        "id": "f3f14ea99f5d464c",
+        "type": "function",
+        "z": "c83a7cfd7733081f",
+        "name": "function 23",
+        "func": "const p = msg.payload;\n\nconst isOn =\n  p === true ||\n  p === 1 ||\n  p === \"1\" ||\n  [\"on\", \"true\", \"start\", \"heat\", \"active\"].includes(String(p ?? \"\").trim().toLowerCase());\n\nmsg.topic = \"flow5d/cmd/power\";\nmsg.payload = isOn ? \"ON\" : \"OFF\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 300,
+        "wires": [
+            [
+                "562a627b80bd1a01"
+            ]
+        ]
+    },
+    {
+        "id": "562a627b80bd1a01",
+        "type": "mqtt out",
+        "z": "c83a7cfd7733081f",
+        "name": "",
+        "topic": "flow5d/cmd/power",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "149d8d987bc4ea46",
+        "x": 640,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "dc0d4be4201caddc",
+        "type": "victron-virtual-switch",
+        "z": "c83a7cfd7733081f",
+        "name": "pilotage temperature ldr",
+        "outputs": 2,
+        "switch_1_type": 3,
+        "switch_1_min": "30",
+        "switch_1_max": "90",
+        "switch_1_initial": 0,
+        "switch_1_label": "",
+        "switch_1_step": 1,
+        "switch_1_customname": "Consigne",
+        "switch_1_group": "Chauffe eau",
+        "switch_1_include_measurement": false,
+        "switch_1_rgb_color_wheel": false,
+        "switch_1_cct_wheel": false,
+        "switch_1_rgb_white_dimmer": false,
+        "switch_1_show_ui_input": 1,
+        "switch_1_passthrough_mode": "auto_only",
+        "x": 210,
+        "y": 380,
+        "wires": [
+            [],
+            [
+                "5f9bbbab18f6e1e9"
+            ]
+        ]
+    },
+    {
+        "id": "3c7293b34a7a4c69",
+        "type": "mqtt out",
+        "z": "c83a7cfd7733081f",
+        "name": "",
+        "topic": "flow5d/cmd/temp",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "149d8d987bc4ea46",
+        "x": 620,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "5f9bbbab18f6e1e9",
+        "type": "function",
+        "z": "c83a7cfd7733081f",
+        "name": "function 24",
+        "func": "let temp = Math.round(Number(msg.payload));\n\nif (isNaN(temp)) return null;\nif (temp < 30) temp = 30;\nif (temp > 90) temp = 90;\n\nconst prev = context.get(\"lastTemp\");\nif (prev === temp) return null;\ncontext.set(\"lastTemp\", temp);\n\nreturn {\n  topic: \"flow5d/cmd/temp\",\n  payload: String(temp)\n};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 380,
+        "wires": [
+            [
+                "3c7293b34a7a4c69"
+            ]
+        ]
+    },
+    {
+        "id": "12ae865daed19c5d",
+        "type": "victron-virtual-indicator",
+        "z": "c83a7cfd7733081f",
+        "name": "temp ldr",
+        "customname": "Température LDR",
+        "group": "Chauffe eau",
+        "indicator_type": "3",
+        "unit": "",
+        "labels": "Repos, Préchauffage, Allumage, Chauffe, Refroidissement, Autre",
+        "primary_label": "Etat",
+        "range_min": "-10",
+        "range_max": "100",
+        "decimals": "1",
+        "show_ui_input": 1,
+        "x": 560,
+        "y": 160,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "e98b7a35d30cf37a",
+        "type": "function",
+        "z": "c83a7cfd7733081f",
+        "name": "function 25",
+        "func": "const d = msg.payload;\nif (!d || typeof d.temp_a !== \"number\") {\n  return null;\n}\n\nconst tempLdr = Math.round(d.temp_a);\n\n// Évite les publications répétées si la température n'a pas changé\nconst prev = context.get(\"lastTempLdr\");\nif (prev === tempLdr) {\n  return null;\n}\ncontext.set(\"lastTempLdr\", tempLdr);\n\nmsg.payload = tempLdr;\nmsg.status = `${tempLdr} °C`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 160,
+        "wires": [
+            [
+                "12ae865daed19c5d"
+            ]
+        ]
+    },
+    {
+        "id": "7755c49fd9f51308",
+        "type": "mqtt in",
+        "z": "c83a7cfd7733081f",
+        "name": "",
+        "topic": "flow5d/state/telemetry",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "705d59be34485fa9",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 160,
+        "wires": [
+            [
+                "e98b7a35d30cf37a"
+            ]
+        ]
+    },
+    {
+        "id": "a1e4ad19938ed107",
+        "type": "mqtt in",
+        "z": "c83a7cfd7733081f",
+        "name": "",
+        "topic": "flow5d/#",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "705d59be34485fa9",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 310,
+        "y": 100,
+        "wires": [
+            [
+                "c758ee04168e7037"
+            ]
+        ]
+    },
+    {
+        "id": "c758ee04168e7037",
+        "type": "debug",
+        "z": "c83a7cfd7733081f",
+        "name": "debug 2",
+        "active": false,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 500,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "fc1fe647e9cdaab7",
+        "type": "function",
+        "z": "c83a7cfd7733081f",
+        "name": "function 2",
+        "func": "const p = msg.payload;\nconst isOn = (p === true || p === 1 || String(p).toLowerCase() === \"on\" || String(p) === \"1\");\n\nreturn {\n  topic: \"flow5d/cmd/pump\",\n  payload: isOn ? \"ON\" : \"OFF\"\n};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 600,
+        "wires": [
+            [
+                "bef56c81b41af1e1"
+            ]
+        ]
+    },
+    {
+        "id": "bef56c81b41af1e1",
+        "type": "mqtt out",
+        "z": "c83a7cfd7733081f",
+        "name": "",
+        "topic": "flow5d/cmd/pump",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "149d8d987bc4ea46",
+        "x": 650,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "968cd71f03614a3e",
+        "type": "victron-virtual-switch",
+        "z": "c83a7cfd7733081f",
+        "name": "Pompe",
+        "outputs": 2,
+        "switch_1_type": 1,
+        "switch_1_initial": 0,
+        "switch_1_label": "",
+        "switch_1_customname": "Forçage pompe",
+        "switch_1_group": "Chauffe eau",
+        "switch_1_include_measurement": false,
+        "switch_1_rgb_color_wheel": false,
+        "switch_1_cct_wheel": false,
+        "switch_1_rgb_white_dimmer": false,
+        "switch_1_show_ui_input": 1,
+        "switch_1_passthrough_mode": "auto_only",
+        "x": 130,
+        "y": 600,
+        "wires": [
+            [],
+            [
+                "fc1fe647e9cdaab7"
+            ]
+        ]
+    },
+    {
+        "id": "705d59be34485fa9",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "localhost",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "149d8d987bc4ea46",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "localhost",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "15f09ee2860a8384",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@victronenergy/node-red-contrib-victron": "1.7.29"
+        }
+    }
+]

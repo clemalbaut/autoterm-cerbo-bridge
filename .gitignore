@@ -1,0 +1,10 @@
+firmware/**/secrets.h
+secrets.h
+.pio/
+build/
+*.bin
+*.elf
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
